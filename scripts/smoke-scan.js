@@ -7,12 +7,13 @@ import { Scanner } from '../src/scan/runner.js';
 import { buildFindings } from '../src/scan/findings.js';
 
 const release = Number(process.argv[2] || 1);
-const server = await startDemoSites(4400);
+const port = Number(process.env.DEMO_PORT || 4400);
+const server = await startDemoSites(port);
 setShopRelease(release);
 const scanner = new Scanner({ shotsDir: join(tmpdir(), 'consentprobe-smoke') });
 await scanner.open(false);
 try {
-  for (const url of ['http://shop.localhost:4400/', 'http://news.localhost:4400/']) {
+  for (const url of [`http://shop.localhost:${port}/`, `http://news.localhost:${port}/`]) {
     const t = Date.now();
     const baseline = await scanner.baseline(url, 'smoke');
     const [accept, reject] = await Promise.all([
