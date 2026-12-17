@@ -1,5 +1,5 @@
 // Turns the three runs into findings: one per tracking host, plus site-level problems.
-import { trackingKind } from './classify.js';
+import { trackingKind, siteKey } from './classify.js';
 
 export const BEHAVIOUR = {
   before_consent: {
@@ -27,20 +27,24 @@ const CATEGORY = {
 export const categoryLabel = (c) => CATEGORY[c] || 'Unknown third party';
 
 export function buildFindings({ baseline, accept, reject }) {
+  // One finding per vendor domain, so c.clarity.ms and scripts.clarity.ms become one "clarity.ms".
   const map = new Map();
   const touch = (h, behaviour, run) => {
     const kind = trackingKind(h);
     if (!kind) return;
-    const f = map.get(h.host) || {
-      key: h.host, host: h.host, vendor: h.vendor || h.host, category: h.category, categoryLabel: categoryLabel(h.category),
+    const domain = siteKey(h.host);
+    const f = map.get(domain) || {
+      key: domain, host: domain, subdomains: new Set(), vendor: h.vendor || domain, category: h.category, categoryLabel: categoryLabel(h.category),
       kind, behaviours: [], identifiers: new Set(), cookies: new Set(), evidence: []
     };
+    f.subdomains.add(h.host);
+    if (kind === 'known' && f.kind !== 'known') Object.assign(f, { kind, vendor: h.vendor, category: h.category, categoryLabel: categoryLabel(h.category) });
     if (!f.behaviours.includes(behaviour)) f.behaviours.push(behaviour);
     h.identifiers.forEach((x) => f.identifiers.add(x));
     h.cookies.forEach((x) => f.cookies.add(x));
     const sample = h.samples.find((s) => (behaviour === 'after_reject' ? s.phase === 'after' : true));
     if (sample && f.evidence.length < 3) f.evidence.push({ run, phase: sample.phase, url: sample.url, t: sample.t });
-    map.set(h.host, f);
+    map.set(domain, f);
   };
 
   for (const h of baseline.hosts) touch(h, 'before_consent', 'No action');
@@ -48,6 +52,7 @@ export function buildFindings({ baseline, accept, reject }) {
 
   const findings = [...map.values()].map((f) => ({
     ...f,
+    subdomains: [...f.subdomains],
     identifiers: [...f.identifiers].slice(0, 4),
     cookies: [...f.cookies].slice(0, 4),
     severity: f.kind === 'known' ? 'high' : 'medium',
@@ -67,9 +72,12 @@ export function buildFindings({ baseline, accept, reject }) {
 
   // Trackers that wait for consent: worth showing as working correctly.
   const flagged = new Set(findings.map((f) => f.host));
-  const okAfterAccept = accept.hosts
-    .filter((h) => trackingKind(h) && !flagged.has(h.host))
-    .map((h) => ({ host: h.host, vendor: h.vendor || h.host, categoryLabel: categoryLabel(h.category) }));
+  const ok = new Map();
+  for (const h of accept.hosts) {
+    const d = siteKey(h.host);
+    if (trackingKind(h) && !flagged.has(d) && !ok.has(d)) ok.set(d, { host: d, vendor: h.vendor || d, categoryLabel: categoryLabel(h.category) });
+  }
+  const okAfterAccept = [...ok.values()];
 
   return { findings, okAfterAccept };
 }

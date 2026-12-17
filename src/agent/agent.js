@@ -186,14 +186,22 @@ export async function runAgentScan({ url, useMemory = true, showBrowser = false,
         f.fix = it.fix || f.fix;
         const fm = it.fixMemoryId && mems.find((m) => m.id === it.fixMemoryId);
         if (fm) f.fixBasis = { memoryId: fm.id, text: fm.text, date: fm.at };
+        // Only a real team decision about this exact vendor may change a finding's status.
         const dm = !f.basis && it.decision && it.decisionMemoryId && mems.find((m) => m.id === it.decisionMemoryId);
-        if (dm && f.host && dm.text.toLowerCase().includes(f.host) && DECISION_STATUS[it.decision]) {
+        if (dm && dm.metadata?.kind === 'decision' && f.host && dm.text.toLowerCase().includes(f.host) && DECISION_STATUS[it.decision]) {
           f.status = DECISION_STATUS[it.decision];
           f.basis = { kind: 'decision', decision: it.decision, memoryId: dm.id, text: dm.text, date: dm.at };
         }
       }
     }
     for (const f of findings) {
+      // Approved vendors and false positives need no fix.
+      if (f.status === 'approved' || f.status === 'false_positive') {
+        f.fix = null;
+        f.fixBasis = null;
+        f.explanation = f.explanation || `${f.host} is on the team's approved list, so it is allowed to load.`;
+        continue;
+      }
       if (!f.fixBasis && memOn) {
         const fx = briefing.fixes.find((x) => x.vendor === f.host) || briefing.fixes.find((x) => f.behaviours.includes(x.behaviour));
         if (fx) {

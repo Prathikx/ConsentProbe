@@ -112,7 +112,7 @@ function findingCard(scan, f) {
   const canDecide = f.host && !(f.basis && f.basis.kind === 'decision');
   return `<article class="finding st-${esc(f.status)}" data-key="${esc(f.key)}">
     <div class="fhead">${badges.join('')}<h4>${esc(f.title)}</h4></div>
-    <p class="fmeta">${esc(f.host || 'Whole site')}${f.categoryLabel ? ' · ' + esc(f.categoryLabel) : ''} · ${(f.behaviours || []).map((b) => esc(BEHAVIOUR[b] || b)).join(', ')}</p>
+    <p class="fmeta">${esc(f.host || 'Whole site')}${f.subdomains?.length > 1 ? ` (${f.subdomains.length} hosts)` : ''}${f.categoryLabel ? ' · ' + esc(f.categoryLabel) : ''} · ${(f.behaviours || []).map((b) => esc(BEHAVIOUR[b] || b)).join(', ')}</p>
     <p class="expl">${esc(f.explanation || '')}</p>
     ${basis}${fix}
     <details class="evid"><summary>Evidence and legal basis</summary>
