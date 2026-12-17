@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConsentProbe</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b5d55'/%3E%3Cpath d='M9 17l5 5 9-11' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0b5d55"/><path d="M9 17l5 5 9-11" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><b>ConsentProbe</b><span>The privacy QA agent that remembers your sites</span></div>
+  </div>
+  <div class="chips">
+    <span id="memChip" class="chip">Memory: checking…</span>
+    <span id="llmChip" class="chip">LLM: checking…</span>
+  </div>
+</header>
+
+<section class="bar">
+  <form id="scanForm" class="scanform">
+    <label for="url" class="sr">Website to scan</label>
+    <input id="url" type="url" value="http://shop.localhost:4400/" required spellcheck="false">
+    <label class="toggle"><input type="checkbox" id="useMemory" checked><span>Use memory</span></label>
+    <label class="toggle"><input type="checkbox" id="showBrowser"><span>Show browser</span></label>
+    <button id="runBtn" class="primary" type="submit">Run scan</button>
+  </form>
+  <div class="demo">
+    <span class="muted">Demo sites:</span>
+    <button class="link" data-url="http://shop.localhost:4400/">Kirana Kart</button>
+    <button class="link" data-url="http://news.localhost:4400/">Deccan Daily</button>
+    <span class="sep"></span>
+    <span class="muted">Kirana Kart release:</span>
+    <span class="seg" role="group" aria-label="Kirana Kart release">
+      <button type="button" data-release="1">1.0</button><button type="button" data-release="2">2.0</button>
+    </span>
+    <span class="sep"></span>
+    <button class="link danger" id="resetBtn">Reset demo and memory</button>
+  </div>
+</section>
+
+<main class="layout">
+  <section class="primary-col">
+    <div id="empty" class="empty">
+      <h1>Did the website listen when you clicked “Reject”?</h1>
+      <p>ConsentProbe visits a site three times: touching nothing, accepting, and refusing cookies the way a visitor would. It records every request, flags trackers that ignore the visitor's choice, and remembers what it learns in <b>Hindsight</b>: how each banner is refused, which vendors your team approved, and which fixes worked. Each scan starts smarter than the last.</p>
+      <ol class="how">
+        <li><b>Run a scan</b> on Kirana Kart. The agent has no memory yet.</li>
+        <li><b>Triage</b> what it found: approve the support chat, confirm the real violations.</li>
+        <li><b>Ship release 2.0</b> and scan again: it remembers your decisions and spots only what changed.</li>
+        <li><b>Scan Deccan Daily</b>, a site it has never seen: it reuses what it learned.</li>
+      </ol>
+    </div>
+
+    <section id="live" class="card live" hidden>
+      <div class="live-head">
+        <h2 id="liveTitle">Agent at work</h2>
+        <span id="liveSpin" class="spin" aria-hidden="true"></span>
+      </div>
+      <ol id="timeline" class="timeline" aria-live="polite"></ol>
+    </section>
+
+    <section id="result" hidden>
+      <div class="result-head">
+        <div>
+          <h2 id="resTitle"></h2>
+          <p id="resMeta" class="muted"></p>
+        </div>
+        <span id="saving" class="saving" hidden>Saving memories…</span>
+      </div>
+      <div id="stats" class="stats"></div>
+      <div id="findings"></div>
+      <div id="resolved"></div>
+      <div id="okList"></div>
+      <details class="card shots">
+        <summary>Screenshots from the scan</summary>
+        <div id="shots" class="shotgrid"></div>
+      </details>
+    </section>
+  </section>
+
+  <aside class="side-col">
+    <section class="card panel memory-panel">
+      <h3>Memory used in this scan</h3>
+      <p class="muted small" id="recallNote">Memories Hindsight recalled before the agent acted.</p>
+      <ul id="recalled" class="recalled"></ul>
+    </section>
+    <section class="card panel">
+      <div class="panel-head"><h3>What I know about this site</h3><button id="profileBtn" class="ghost" type="button">Ask memory</button></div>
+      <div id="profile" class="profile muted small">Hindsight reflects on everything it has learned about the selected site.</div>
+    </section>
+    <section class="card panel">
+      <h3>Learning curve</h3>
+      <p class="muted small">Items that needed a human, per scan of this site.</p>
+      <div id="curve" class="curve"></div>
+    </section>
+  </aside>
+</main>
+
+<footer class="foot muted small">ConsentProbe flags possible consent problems. It is not legal advice. Demo sites are fictional and run on localhost.</footer>
+<script src="app.js" type="module"></script>
+</body>
+</html>
